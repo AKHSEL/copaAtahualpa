@@ -11,13 +11,16 @@ export function Footer() {
         </div>
         <nav aria-label="Navegación del pie de página">
           <Link href="/">Inicio</Link>
-          <a href="/standings">Posiciones</a>
-          <a href="/matches/today">Partidos de hoy</a>
-          <a href="/matches/previous">Resultados</a>
+          <Link href="/standings" prefetch={false}>Posiciones</Link>
+          <Link href="/matches/today" prefetch={false}>Partidos de hoy</Link>
+          <Link href="/matches" prefetch={false}>Próximos partidos</Link>
+          <Link href="/matches/previous" prefetch={false}>Resultados</Link>
+          <Link href="/playoffs" prefetch={false}>Eliminatorias</Link>
+          <Link href="/history" prefetch={false}>Historial</Link>
         </nav>
       </div>
       <div className="site-container site-footer__bottom">
-        <span>© 2026 Copa Atahualpa</span>
+        <span>© 2027 Copa Atahualpa</span>
         <span>Desarrollado por AKHSELdev</span>
       </div>
     </footer>

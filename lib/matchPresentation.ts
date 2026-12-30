@@ -25,16 +25,20 @@ export function formatMatchTime(value: string): string {
 export function isMatchToday(match: Match, now = new Date()): boolean {
   const date = new Date(match.kickoffAt);
   if (Number.isNaN(date.getTime())) return false;
-  const day = new Intl.DateTimeFormat("en-CA", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    timeZone: "America/Lima",
-  });
-  return day.format(date) === day.format(now);
+  return limaDay(date) === limaDay(now);
+}
+
+/** Calendar day in Lima as YYYY-MM-DD. */
+export function limaDay(value: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "America/Lima" }).format(value);
+}
+
+/** "sábado, 2 de enero" */
+export function formatLongDay(value: string): string {
+  return new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Lima" }).format(new Date(value));
 }
 
 /** Lima calendar day at UTC midnight, the way rounds store their date. */
 export function limaCalendarDate(value: Date): Date {
-  return new Date(new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "America/Lima" }).format(value));
+  return new Date(limaDay(value));
 }

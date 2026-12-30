@@ -5,6 +5,7 @@ import { calculateStandings, getStandingsByCategory } from "../lib/standings";
 import { firstPairs, firstPhase, missingPairs } from "../lib/playoffs";
 import { isSameOrigin } from "../lib/origin";
 import { limaCalendarDate } from "../lib/matchPresentation";
+import { groupByDay, splitSchedule } from "../lib/schedule";
 import type { CategoryId, Match } from "../types";
 
 function game(home: string, away: string, homeScore: number, awayScore: number, extra: Partial<Match> = {}): Match {
@@ -76,4 +77,25 @@ test("writes are accepted only from the host that serves the panel", () => {
 
 test("an evening kickoff in Lima keeps its calendar day", () => {
   assert.equal(limaCalendarDate(new Date("2026-05-02T01:00:00Z")).toISOString(), "2026-05-01T00:00:00.000Z");
+});
+
+test("schedule separates live, upcoming, overdue and finished in Lima time", () => {
+  const at = (id: string, kickoffAt: string, status: Match["status"]) => game(id, "Z", 0, 0, { id, kickoffAt, status });
+  // 23:30 on 9 January in Lima.
+  const now = new Date("2027-01-10T04:30:00Z");
+  const split = splitSchedule([
+    at("later", "2027-01-16T20:00:00Z", "scheduled"),
+    at("today", "2027-01-09T20:00:00Z", "scheduled"),
+    at("past", "2027-01-08T20:00:00Z", "scheduled"),
+    at("nodate", "1970-01-01T00:00:00Z", "scheduled"),
+    at("live", "2027-01-10T04:00:00Z", "live"),
+    at("old", "2027-01-01T20:00:00Z", "finished"),
+    at("recent", "2027-01-02T20:00:00Z", "finished"),
+  ], now);
+  const ids = (matches: Match[]) => matches.map((match) => match.id);
+  assert.deepEqual(ids(split.live), ["live"]);
+  assert.deepEqual(ids(split.upcoming), ["today", "later"]);
+  assert.deepEqual(ids(split.overdue), ["nodate", "past"]);
+  assert.deepEqual(ids(split.results), ["recent", "old"]);
+  assert.deepEqual(groupByDay(split.upcoming).map((group) => group.day), ["2027-01-09", "2027-01-16"]);
 });

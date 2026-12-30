@@ -8,6 +8,7 @@ export function StandingsTable({ categoryId, rows }: { categoryId: CategoryId; r
 
   return (
     <div className="standings-shell">
+      <label className="standings-toggle"><input type="checkbox" /> Ver todas las columnas</label>
       <div className="standings-scroll">
         <table className="standings-table">
           <caption className="sr-only">Tabla de posiciones de la categoría {category}</caption>
@@ -16,14 +17,14 @@ export function StandingsTable({ categoryId, rows }: { categoryId: CategoryId; r
               <th scope="col">#</th>
               <th scope="col">Equipo</th>
               <th scope="col" title="Partidos jugados">PJ</th>
-              <th scope="col" title="Partidos ganados">PG</th>
-              <th scope="col" title="Partidos empatados">PE</th>
-              <th scope="col" title="Partidos perdidos">PP</th>
-              <th scope="col" title="Goles a favor">GF</th>
-              <th scope="col" title="Goles en contra">GC</th>
+              <th scope="col" className="standings-extra" title="Partidos ganados">PG</th>
+              <th scope="col" className="standings-extra" title="Partidos empatados">PE</th>
+              <th scope="col" className="standings-extra" title="Partidos perdidos">PP</th>
+              <th scope="col" className="standings-extra" title="Goles a favor">GF</th>
+              <th scope="col" className="standings-extra" title="Goles en contra">GC</th>
               <th scope="col" title="Diferencia de goles">DG</th>
               <th scope="col">PTS</th>
-              <th scope="col">Últ. 5</th>
+              <th scope="col" className="standings-extra">Últ. 5</th>
             </tr>
           </thead>
           <tbody>
@@ -32,14 +33,14 @@ export function StandingsTable({ categoryId, rows }: { categoryId: CategoryId; r
                 <td><span className={`standings-rank ${row.position <= 3 ? "standings-rank--top" : ""}`}>{row.position}</span></td>
                 <th scope="row"><span className="standings-club"><span className="club-mark club-mark--small" aria-hidden="true">{row.teamId.slice(0, 2).toUpperCase()}</span><span>{row.teamId}</span></span></th>
                 <td>{row.played}</td>
-                <td>{row.wins}</td>
-                <td>{row.draws}</td>
-                <td>{row.losses}</td>
-                <td>{row.goalsFor}</td>
-                <td>{row.goalsAgainst}</td>
+                <td className="standings-extra">{row.wins}</td>
+                <td className="standings-extra">{row.draws}</td>
+                <td className="standings-extra">{row.losses}</td>
+                <td className="standings-extra">{row.goalsFor}</td>
+                <td className="standings-extra">{row.goalsAgainst}</td>
                 <td>{row.goalDifference > 0 ? `+${row.goalDifference}` : row.goalDifference}</td>
                 <td className="standings-points">{row.points}</td>
-                <td><div className="standings-form" aria-label={`Últimos resultados: ${row.recentForm?.map((form) => formLabels[form]).join(", ") || "Sin partidos"}`}>
+                <td className="standings-extra"><div className="standings-form" aria-label={`Últimos resultados: ${row.recentForm?.map((form) => formLabels[form]).join(", ") || "Sin partidos"}`}>
                   {row.recentForm?.length ? row.recentForm.map((form, index) => <span key={index} className={`form-dot form-dot--${form}`} aria-hidden="true">{formLetters[form]}</span>) : <span className="standings-form__empty">—</span>}
                 </div></td>
               </tr>

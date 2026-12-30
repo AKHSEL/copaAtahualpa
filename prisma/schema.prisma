@@ -43,6 +43,7 @@ model Match {
   phase     MatchPhase  @default(REGULAR)
   penaltyA  Int?
   penaltyB  Int?
+  version   Int         @default(0)
   round     Round       @relation(fields: [roundId], references: [id])
   season    Season      @relation(fields: [seasonId], references: [id])
   teamA     Team        @relation("TeamA", fields: [teamAId], references: [id])

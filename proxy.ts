@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isSameOrigin } from "./lib/origin";
 
 function sameText(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
@@ -15,9 +16,8 @@ export function proxy(request: NextRequest) {
   const password = process.env.ADMIN_PASSWORD;
   if (!password) return new NextResponse("Configura ADMIN_PASSWORD para usar el panel.", { status: 503 });
 
-  if (isMutation) {
-    const origin = request.headers.get("origin");
-    if (origin && origin !== request.nextUrl.origin) return new NextResponse("Origen no permitido", { status: 403 });
+  if (isMutation && !isSameOrigin(request.headers)) {
+    return NextResponse.json({ error: "Origen no permitido. Abre el panel desde la dirección oficial del sitio." }, { status: 403 });
   }
 
   const authorization = request.headers.get("authorization");

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
+import { PlayoffPanel } from "./PlayoffPanel";
 
 export type AdminTeam = { id: number; name: string; category: "MASTER" | "LIBRE" };
 export type AdminRound = { id: number; name: string; category: "MASTER" | "LIBRE"; date: string };
@@ -22,10 +23,12 @@ export type AdminMatch = {
   phase: "REGULAR" | "QUARTER_FINAL" | "SEMI_FINAL" | "FINAL";
   penaltyA: number | null;
   penaltyB: number | null;
+  version: number;
 };
 
 type Props = { seasonName: string; teams: AdminTeam[]; rounds: AdminRound[]; matches: AdminMatch[] };
 type Tab = "matches" | "teams" | "rounds" | "season";
+export type Mutate = (method: "POST" | "PATCH" | "DELETE", path: string, body?: Record<string, unknown>) => Promise<boolean>;
 type Save = (body: Record<string, unknown>) => Promise<boolean>;
 
 function localDateTime(value?: string) {
@@ -43,7 +46,7 @@ function TeamEditor({ initial, onSave, busy }: { initial?: AdminTeam; onSave: Sa
   return <form className="admin-form" onSubmit={submit}>
     <label>Nombre del equipo<input name="name" defaultValue={initial?.name} maxLength={80} required /></label>
     <label>Categoría<select name="category" defaultValue={initial?.category ?? "MASTER"}><option value="MASTER">Master</option><option value="LIBRE">Libre</option></select></label>
-    <button className="admin-button" disabled={busy}>{initial ? "Guardar equipo" : "Crear equipo"}</button>
+    <button className="admin-button" disabled={busy}>{busy ? "Guardando…" : initial ? "Guardar equipo" : "Crear equipo"}</button>
   </form>;
 }
 
@@ -60,7 +63,7 @@ function RoundEditor({ initial, onSave, busy }: { initial?: AdminRound; onSave: 
       <label>Categoría<select name="category" defaultValue={initial?.category ?? "MASTER"}><option value="MASTER">Master</option><option value="LIBRE">Libre</option></select></label>
       <label>Fecha<input name="date" type="date" defaultValue={initial?.date.slice(0, 10)} required /></label>
     </div>
-    <button className="admin-button" disabled={busy}>{initial ? "Guardar jornada" : "Crear jornada"}</button>
+    <button className="admin-button" disabled={busy}>{busy ? "Guardando…" : initial ? "Guardar jornada" : "Crear jornada"}</button>
   </form>;
 }
 
@@ -81,7 +84,9 @@ function MatchEditor({ initial, teams, rounds, onSave, busy }: { initial?: Admin
     const data = new FormData(form);
     const kickoff = data.get("kickoffAt");
     if (typeof kickoff !== "string") return;
+    if (initial && initial.goalsA !== null && status === "PENDING" && !window.confirm(`Se borrará el marcador ${initial.goalsA}-${initial.goalsB}. ¿Volver el partido a Programado?`)) return;
     const saved = await onSave({
+      ...(initial && { version: initial.version }),
       teamAId: lockedFixture ? initial!.teamAId : Number(data.get("teamAId")),
       teamBId: lockedFixture ? initial!.teamBId : Number(data.get("teamBId")),
       roundId: lockedFixture ? initial!.roundId : Number(data.get("roundId")),
@@ -114,8 +119,33 @@ function MatchEditor({ initial, teams, rounds, onSave, busy }: { initial?: Admin
       <label>Goles visitante<input name="goalsB" type="number" min={0} max={99} value={scoreB} onChange={(event) => setScoreB(event.target.value)} disabled={status === "PENDING"} required={status !== "PENDING"} /></label>
     </div>
     {needsPenalties && <div className="admin-form__row"><label>Penales local<input name="penaltyA" type="number" min={0} max={99} defaultValue={initial?.penaltyA ?? ""} required /></label><label>Penales visitante<input name="penaltyB" type="number" min={0} max={99} defaultValue={initial?.penaltyB ?? ""} required /></label></div>}
-    <button className="admin-button" disabled={busy || !ready}>{initial ? "Guardar partido" : "Crear partido"}</button>
+    <button className="admin-button" disabled={busy || !ready}>{busy ? "Guardando…" : initial ? "Guardar partido" : "Crear partido"}</button>
   </form>;
+}
+
+function MatchItem({ match, teams, rounds, busy, onSave, onDelete }: { match: AdminMatch; teams: AdminTeam[]; rounds: AdminRound[]; busy: boolean; onSave: Save; onDelete: () => void }) {
+  // The editor works on the version it was opened with. Newer data replaces it
+  // only when there is nothing unsaved; otherwise the organiser decides.
+  const [base, setBase] = useState(match);
+  const [dirty, setDirty] = useState(false);
+  const outdated = match.version !== base.version;
+  if (outdated && !dirty) setBase(match);
+
+  async function save(body: Record<string, unknown>) {
+    const saved = await onSave(body);
+    if (saved) setDirty(false);
+    return saved;
+  }
+
+  const phase = match.phase === "REGULAR" ? "Fase regular" : match.phase === "QUARTER_FINAL" ? "Cuartos" : match.phase === "SEMI_FINAL" ? "Semifinal" : "Final";
+  const status = match.status === "PENDING" ? "Programado" : match.status === "LIVE" ? "En juego" : "Finalizado";
+  const score = match.goalsA !== null && match.goalsB !== null ? ` ${match.goalsA}-${match.goalsB}` : "";
+  return <details className="admin-item">
+    <summary><strong>{match.teamAName} vs {match.teamBName}</strong><span>{match.category === "MASTER" ? "Master" : "Libre"} · {phase} · {status}{score} · Editar</span></summary>
+    {outdated && dirty && <div className="admin-conflict" role="alert"><p>Otro dispositivo cambió este partido. Ahora está: {status}{score}. Lo que escribiste aún no se guardó.</p><button type="button" onClick={() => setDirty(false)}>Descartar lo mío y cargar la versión actual</button></div>}
+    <div onChange={() => setDirty(true)}><MatchEditor key={base.version} initial={base} teams={teams} rounds={rounds} busy={busy} onSave={save} /></div>
+    {match.phase === "REGULAR" && <button className="admin-delete" disabled={busy} onClick={onDelete}>Eliminar partido</button>}
+  </details>;
 }
 
 export function AdminDashboard({ seasonName, teams, rounds, matches }: Props) {
@@ -125,7 +155,13 @@ export function AdminDashboard({ seasonName, teams, rounds, matches }: Props) {
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [nextName, setNextName] = useState(/^\d{4}$/.test(seasonName) ? String(Number(seasonName) + 1) : "");
 
-  async function mutate(method: "POST" | "PATCH" | "DELETE", path: string, body?: Record<string, unknown>): Promise<boolean> {
+  useEffect(() => {
+    if (!message || message.error) return;
+    const timer = setTimeout(() => setMessage(null), 5000);
+    return () => clearTimeout(timer);
+  }, [message]);
+
+  const mutate: Mutate = async (method, path, body) => {
     setBusy(true);
     setMessage(null);
     try {
@@ -136,18 +172,21 @@ export function AdminDashboard({ seasonName, teams, rounds, matches }: Props) {
       });
       if (!response.ok) {
         const result = await response.json().catch(() => null);
-        throw new Error(result?.error || `La operación falló (${response.status}).`);
+        // Bring in what other devices saved, so the conflict can be seen.
+        if (response.status === 409 || response.status === 404) router.refresh();
+        setMessage({ text: result?.error || (response.status === 401 ? "Tu sesión venció. Recarga la página para volver a entrar." : `La operación falló (${response.status}).`), error: true });
+        return false;
       }
       setMessage({ text: "Cambios guardados correctamente.", error: false });
       router.refresh();
       return true;
-    } catch (error) {
-      setMessage({ text: error instanceof Error ? error.message : "Ocurrió un error.", error: true });
+    } catch {
+      setMessage({ text: "Sin conexión: no se guardó. Lo que escribiste sigue aquí, inténtalo de nuevo.", error: true });
       return false;
     } finally {
       setBusy(false);
     }
-  }
+  };
 
   function remove(path: string, label: string) {
     if (window.confirm(`¿Eliminar ${label}? Esta acción no se puede deshacer.`)) void mutate("DELETE", path);
@@ -160,7 +199,7 @@ export function AdminDashboard({ seasonName, teams, rounds, matches }: Props) {
       <button role="tab" aria-selected={tab === "rounds"} onClick={() => setTab("rounds")}>Jornadas <span>{rounds.length}</span></button>
       <button role="tab" aria-selected={tab === "season"} onClick={() => setTab("season")}>Temporada</button>
     </div>
-    {message && <p className={`admin-message ${message.error ? "admin-message--error" : ""}`} role="status">{message.text}</p>}
+    <div className="admin-toast" role="status" aria-live="polite">{message && <div className={`admin-message ${message.error ? "admin-message--error" : ""}`}><span>{message.text}</span><button type="button" onClick={() => setMessage(null)}>Cerrar</button></div>}</div>
 
     {tab === "teams" && <section className="admin-grid" aria-label="Gestión de equipos">
       <div className="admin-panel"><h2>Nuevo equipo</h2><p>Registra un club en Master o Libre.</p><TeamEditor busy={busy} onSave={(body) => mutate("POST", "/api/teams", body)} /></div>
@@ -174,16 +213,12 @@ export function AdminDashboard({ seasonName, teams, rounds, matches }: Props) {
 
     {tab === "matches" && <section className="admin-grid" aria-label="Gestión de partidos">
       <div className="admin-panel"><h2>Nuevo partido</h2><p>Elige equipos, jornada, fecha y estado.</p><MatchEditor teams={teams} rounds={rounds} busy={busy} onSave={(body) => mutate("POST", "/api/matches", body)} /></div>
-      <div className="admin-panel"><h2>Partidos ({matches.length})</h2><p>Edita el encuentro y su marcador. Los resultados simulados de la tabla no aparecen aquí.</p><div className="admin-list">{matches.map((match) => <details className="admin-item" key={match.id}><summary><strong>{match.teamAName} vs {match.teamBName}</strong><span>{match.category === "MASTER" ? "Master" : "Libre"} · {match.phase === "REGULAR" ? "Fase regular" : match.phase === "QUARTER_FINAL" ? "Cuartos" : match.phase === "SEMI_FINAL" ? "Semifinal" : "Final"} · {match.status} · Editar</span></summary><MatchEditor initial={match} teams={teams} rounds={rounds} busy={busy} onSave={(body) => mutate("PATCH", `/api/matches/${match.id}`, body)} />{match.phase === "REGULAR" && <button className="admin-delete" disabled={busy} onClick={() => remove(`/api/matches/${match.id}`, `el partido ${match.teamAName} vs ${match.teamBName}`)}>Eliminar partido</button>}</details>)}</div></div>
+      <div className="admin-panel"><h2>Partidos ({matches.length})</h2><p>Edita el encuentro y su marcador. En la fase regular cada par de equipos juega una sola vez.</p><div className="admin-list">{matches.map((match) => <MatchItem key={match.id} match={match} teams={teams} rounds={rounds} busy={busy} onSave={(body) => mutate("PATCH", `/api/matches/${match.id}`, body)} onDelete={() => remove(`/api/matches/${match.id}`, `el partido ${match.teamAName} vs ${match.teamBName}`)} />)}</div></div>
     </section>}
 
     {tab === "season" && <section className="admin-grid" aria-label="Gestión de temporada">
-      <div className="admin-panel"><h2>Fase eliminatoria</h2><p>Por categoría: los ocho primeros de la tabla oficial pasan a cuartos. Al terminar cada fase, genera la siguiente.</p>{(["MASTER", "LIBRE"] as const).map((category) => {
-        const categoryMatches = matches.filter((match) => match.category === category);
-        const phase = categoryMatches.some((match) => match.phase === "FINAL") ? null : categoryMatches.some((match) => match.phase === "SEMI_FINAL") ? "Final" : categoryMatches.some((match) => match.phase === "QUARTER_FINAL") ? "Semifinales" : "Cuartos de final";
-        return <form className="admin-form" key={category} onSubmit={(event) => { event.preventDefault(); const date = new FormData(event.currentTarget).get("kickoffAt"); if (typeof date === "string") void mutate("POST", "/api/playoffs/advance", { category, kickoffAt: new Date(date).toISOString() }); }}><h3>{category === "MASTER" ? "Master" : "Libre"}</h3>{phase ? <><label>Fecha de {phase.toLowerCase()}<input type="datetime-local" name="kickoffAt" defaultValue={localDateTime()} required /></label><button className="admin-button" disabled={busy}>Generar {phase.toLowerCase()}</button></> : <p>Final generada. Registra el resultado para definir al campeón.</p>}</form>;
-      })}</div>
-      <div className="admin-panel"><h2>Cerrar {seasonName}</h2><p>La tabla oficial, los cruces de cuartos a final y los campeones quedarán en el historial. La siguiente temporada comenzará sin equipos ni partidos. Deben estar terminadas ambas finales.</p><form className="admin-form" onSubmit={(event) => { event.preventDefault(); if (window.confirm(`¿Cerrar la temporada ${seasonName} e iniciar ${nextName}? Se conservará el historial.`)) void mutate("POST", "/api/seasons/rollover", { name: nextName }); }}><label>Nueva temporada<input value={nextName} onChange={(event) => setNextName(event.target.value)} maxLength={60} required /></label><button className="admin-button" disabled={busy}>Cerrar e iniciar nueva temporada</button></form><Link className="text-link" href="/history">Ver historial →</Link></div>
+      <div className="admin-panel"><h2>Fase eliminatoria</h2><p>Por categoría: con ocho o más equipos, los ocho primeros pasan a cuartos; con cuatro a siete, los cuatro primeros van a semifinales. Antes deben jugarse todos los cruces de la fase regular. Al terminar cada fase, genera la siguiente.</p>{(["MASTER", "LIBRE"] as const).map((category) => <PlayoffPanel key={category} category={category} teams={teams} matches={matches} busy={busy} mutate={mutate} onError={(text) => setMessage({ text, error: true })} />)}</div>
+      <div className="admin-panel"><h2>Cerrar {seasonName}</h2><p>La tabla oficial, los cruces eliminatorios y los campeones quedarán en el historial. La siguiente temporada comenzará sin equipos ni partidos. Deben estar terminadas ambas finales.</p><form className="admin-form" onSubmit={(event) => { event.preventDefault(); if (window.confirm(`¿Cerrar la temporada ${seasonName} e iniciar ${nextName}? Se conservará el historial.`)) void mutate("POST", "/api/seasons/rollover", { name: nextName }); }}><label>Nueva temporada<input value={nextName} onChange={(event) => setNextName(event.target.value)} maxLength={60} required /></label><button className="admin-button" disabled={busy}>Cerrar e iniciar nueva temporada</button></form><Link className="text-link" href="/history">Ver historial →</Link></div>
     </section>}
   </div>;
 }

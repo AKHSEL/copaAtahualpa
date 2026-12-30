@@ -11,7 +11,7 @@ export default async function AdminPage() {
   const [teams, rounds, matches] = await Promise.all([
     prisma.team.findMany({ where: { seasonId: season.id }, orderBy: [{ category: "asc" }, { name: "asc" }] }),
     prisma.round.findMany({ where: { seasonId: season.id }, orderBy: [{ date: "desc" }, { id: "desc" }] }),
-    prisma.match.findMany({ where: { seasonId: season.id }, include: { teamA: true, teamB: true, round: true }, orderBy: { kickoffAt: "desc" } }),
+    prisma.match.findMany({ where: { seasonId: season.id }, include: { teamA: true, teamB: true, round: true }, orderBy: [{ kickoffAt: "desc" }, { id: "asc" }] }),
   ]);
 
   return <main className="admin-page">
@@ -38,6 +38,7 @@ export default async function AdminPage() {
           phase: match.phase,
           penaltyA: match.penaltyA,
           penaltyB: match.penaltyB,
+          version: match.version,
         }))}
       />
     </div>

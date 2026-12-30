@@ -1,8 +1,6 @@
-import { Category, Match, MatchPhase, MatchStatus, Prisma } from "@prisma/client";
-import { prisma } from "./prisma";
+import { Category, Match, MatchPhase, MatchStatus } from "@prisma/client";
+import type { Db } from "./adminWrite";
 import { calculateStandings } from "./standings";
-
-type Db = Prisma.TransactionClient | typeof prisma;
 
 export function winnerId(match: Pick<Match, "teamAId" | "teamBId" | "goalsA" | "goalsB" | "penaltyA" | "penaltyB" | "status">): number | null {
   if (match.status !== MatchStatus.FINISHED || match.goalsA === null || match.goalsB === null) return null;

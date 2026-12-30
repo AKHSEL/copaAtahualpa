@@ -2,8 +2,6 @@ import type { CategoryId, Match, StandingsRow } from "@/types";
 
 export type StandingTeam = { name: string; categoryId: CategoryId };
 
-const DEMO_MATCHES_PER_TEAM = 5;
-
 type TeamStats = {
   teamId: string;
   played: number;
@@ -17,7 +15,7 @@ type TeamStats = {
   recentForm: Array<"W" | "D" | "L">;
 };
 
-export function calculateStandings(matches: Match[], teamNames: string[] = []) {
+export function calculateStandings(matches: Match[], teamNames: string[] = []): TeamStats[] {
   const table: Record<string, TeamStats> = {};
 
   teamNames.forEach((teamId) => {
@@ -107,90 +105,41 @@ export function calculateStandings(matches: Match[], teamNames: string[] = []) {
     }
   });
 
-  return Object.values(table)
-    .map((t) => ({
-      ...t,
-      goalDifference: t.goalsFor - t.goalsAgainst,
-      recentForm: t.recentForm.slice(-5),
-    }))
-    .sort((a, b) =>
-      b.points - a.points ||
-      b.goalDifference - a.goalDifference ||
-      b.goalsFor - a.goalsFor ||
-      a.teamId.localeCompare(b.teamId)
-    );
-}
+  const rows = Object.values(table).map((t) => ({
+    ...t,
+    goalDifference: t.goalsFor - t.goalsAgainst,
+    recentForm: t.recentForm.slice(-5),
+  }));
 
-export function hasPlayoffs(matches: Match[], category: CategoryId): boolean {
-  return matches.some((match) => match.categoryId === category && match.phase !== undefined && match.phase !== "REGULAR");
+  const compare = (a: TeamStats, b: TeamStats) =>
+    b.points - a.points || b.goalDifference - a.goalDifference || b.goalsFor - a.goalsFor;
+  rows.sort((a, b) => compare(a, b) || a.teamId.localeCompare(b.teamId));
+
+  // Teams still level are ordered by the matches played among themselves.
+  // If every team is level, that would be the same table again: keep the name order.
+  const ordered: typeof rows = [];
+  for (let start = 0; start < rows.length;) {
+    let end = start + 1;
+    while (end < rows.length && compare(rows[start], rows[end]) === 0) end++;
+    const tied = rows.slice(start, end);
+    if (tied.length > 1 && tied.length < rows.length) {
+      const names = tied.map((row) => row.teamId);
+      const between = matches.filter((m) => names.includes(m.homeTeamId) && names.includes(m.awayTeamId));
+      const order = calculateStandings(between, names).map((row) => row.teamId);
+      tied.sort((a, b) => order.indexOf(a.teamId) - order.indexOf(b.teamId));
+    }
+    ordered.push(...tied);
+    start = end;
+  }
+  return ordered;
 }
 
 export function getStandingsByCategory(matches: Match[], teams: StandingTeam[], category: CategoryId): StandingsRow[] {
   const filtered = matches.filter((m) => m.categoryId === category && (!m.phase || m.phase === "REGULAR"));
   const teamNames = teams.filter((team) => team.categoryId === category).map((team) => team.name);
-  const simulated = hasPlayoffs(matches, category) ? [] : createSimulatedMatches(filtered, teamNames, category);
-  return calculateStandings([...filtered, ...simulated], teamNames).map((row, index) => ({
+  return calculateStandings(filtered, teamNames).map((row, index) => ({
     ...row,
     categoryId: category,
     position: index + 1,
   }));
-}
-
-export function createSimulatedMatches(matches: Match[], teamNames: string[], category: CategoryId): Match[] {
-  if (teamNames.length < 6 || teamNames.length % 2 !== 0) return [];
-  const remaining = new Map(teamNames.map((name) => [name, DEMO_MATCHES_PER_TEAM]));
-  const pairKey = (a: string, b: string) => [a, b].sort().join("\u0000");
-  const usedPairs = new Set(matches.map((match) => pairKey(match.homeTeamId, match.awayTeamId)));
-
-  for (const match of matches) {
-    if (match.status !== "finished" || match.homeScore == null || match.awayScore == null) continue;
-    if (!Number.isInteger(match.homeScore) || !Number.isInteger(match.awayScore)) continue;
-    if (match.homeScore < 0 || match.awayScore < 0) continue;
-    for (const name of [match.homeTeamId, match.awayTeamId]) {
-      if (remaining.has(name)) remaining.set(name, remaining.get(name)! - 1);
-    }
-  }
-
-  const fixtures: Array<[string, string]> = [];
-  function fill(): boolean {
-    const open = teamNames.filter((name) => (remaining.get(name) ?? 0) > 0);
-    if (open.length === 0) return true;
-    open.sort((a, b) => remaining.get(b)! - remaining.get(a)! || a.localeCompare(b));
-    const home = open[0];
-    const options = open
-      .filter((away) => away !== home && !usedPairs.has(pairKey(home, away)))
-      .sort((a, b) => remaining.get(b)! - remaining.get(a)! || a.localeCompare(b));
-    if (options.length < remaining.get(home)!) return false;
-
-    for (const away of options) {
-      const key = pairKey(home, away);
-      remaining.set(home, remaining.get(home)! - 1);
-      remaining.set(away, remaining.get(away)! - 1);
-      usedPairs.add(key);
-      fixtures.push([home, away]);
-      if (fill()) return true;
-      fixtures.pop();
-      usedPairs.delete(key);
-      remaining.set(home, remaining.get(home)! + 1);
-      remaining.set(away, remaining.get(away)! + 1);
-    }
-    return false;
-  }
-
-  if (!fill()) return [];
-
-  return fixtures.map(([homeTeamId, awayTeamId], index) => {
-    const home = teamNames.indexOf(homeTeamId);
-    const away = teamNames.indexOf(awayTeamId);
-    return {
-      id: `${category}-sim-${index + 1}`,
-      categoryId: category,
-      homeTeamId,
-      awayTeamId,
-      kickoffAt: new Date(Date.UTC(2026, 3, 1 + index)).toISOString(),
-      status: "finished",
-      homeScore: (home * 2 + away + index) % 4,
-      awayScore: (home + away * 3 + index * 2) % 4,
-    };
-  });
 }

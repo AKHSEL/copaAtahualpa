@@ -1,7 +1,7 @@
-import { Category, MatchPhase, Prisma } from "@prisma/client";
+import { Category, MatchPhase } from "@prisma/client";
 import { AdminError, errorResponse, readBody } from "@/lib/adminValidation";
 import { officialTable, winnerId } from "@/lib/competition";
-import { prisma } from "@/lib/prisma";
+import { adminWrite } from "@/lib/adminWrite";
 
 export async function POST(request: Request) {
   try {
@@ -9,7 +9,7 @@ export async function POST(request: Request) {
     const name = typeof body.name === "string" ? body.name.trim() : "";
     if (!name || name.length > 60) throw new AdminError("Escribe el nombre de la nueva temporada (máximo 60 caracteres).");
 
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await adminWrite(async (tx) => {
       const current = await tx.season.findFirst({ where: { active: true } });
       if (!current) throw new AdminError("No hay temporada activa.", 409);
       if (await tx.season.findUnique({ where: { name } })) throw new AdminError("Ya existe una temporada con ese nombre.", 409);
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
       await tx.season.update({ where: { id: current.id }, data: { active: false, closedAt: new Date() } });
       const next = await tx.season.create({ data: { name, active: true } });
       return { archived: current.name, active: next.name };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    });
     return Response.json(result, { status: 201 });
   } catch (error) {
     return errorResponse(error);

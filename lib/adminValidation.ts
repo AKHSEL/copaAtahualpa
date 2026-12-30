@@ -1,5 +1,5 @@
 import { Category, MatchPhase, MatchStatus, Prisma } from "@prisma/client";
-import { prisma } from "./prisma";
+import type { Db } from "./adminWrite";
 import { getActiveSeason } from "./season";
 
 export class AdminError extends Error {
@@ -66,15 +66,15 @@ function score(value: unknown, label: string): number | null {
   return value;
 }
 
-export async function parseMatch(body: Record<string, unknown>, legacyRoundId?: number): Promise<Omit<Prisma.MatchUncheckedCreateInput, "seasonId">> {
-  const season = await getActiveSeason();
+export async function parseMatch(db: Db, body: Record<string, unknown>, legacyRoundId?: number): Promise<Omit<Prisma.MatchUncheckedCreateInput, "seasonId">> {
+  const season = await getActiveSeason(db);
   const teamAId = integer(body.teamAId, "El equipo local");
   const teamBId = integer(body.teamBId, "El equipo visitante");
   const roundId = integer(body.roundId, "La jornada");
   if (teamAId === teamBId) throw new AdminError("Un equipo no puede jugar contra sí mismo.");
   const [teams, round] = await Promise.all([
-    prisma.team.findMany({ where: { id: { in: [teamAId, teamBId] } } }),
-    prisma.round.findUnique({ where: { id: roundId } }),
+    db.team.findMany({ where: { id: { in: [teamAId, teamBId] } } }),
+    db.round.findUnique({ where: { id: roundId } }),
   ]);
   if (teams.length !== 2 || !round) throw new AdminError("Selecciona equipos y jornada existentes.");
   if (teams.some((team) => team.seasonId !== season.id) || round.seasonId !== season.id) throw new AdminError("Equipos y jornada deben pertenecer a la temporada activa.");
@@ -110,10 +110,17 @@ export async function parseMatch(body: Record<string, unknown>, legacyRoundId?: 
   };
 }
 
+export async function assertNewPair(db: Db, seasonId: number, teamAId: number, teamBId: number) {
+  const repeated = await db.match.count({ where: { seasonId, phase: MatchPhase.REGULAR, OR: [{ teamAId, teamBId }, { teamAId: teamBId, teamBId: teamAId }] } });
+  if (repeated) throw new AdminError("Estos equipos ya tienen un partido en la fase regular (todos contra todos, una vuelta).", 409);
+}
+
 export function errorResponse(error: unknown): Response {
   if (error instanceof AdminError) return Response.json({ error: error.message }, { status: error.status });
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2025") return Response.json({ error: "Registro no encontrado." }, { status: 404 });
+    if (error.code === "P2002") return Response.json({ error: "Ese registro ya existe. Actualiza la página." }, { status: 409 });
+    if (error.code === "P2034") return Response.json({ error: "Otra operación estaba en curso. Inténtalo de nuevo." }, { status: 409 });
     if (error.code === "P2003") return Response.json({ error: "El registro está en uso. Elimina primero los partidos relacionados." }, { status: 409 });
   }
   console.error("Admin API error:", error);

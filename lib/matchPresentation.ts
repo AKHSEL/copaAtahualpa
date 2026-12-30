@@ -33,3 +33,8 @@ export function isMatchToday(match: Match, now = new Date()): boolean {
   });
   return day.format(date) === day.format(now);
 }
+
+/** Lima calendar day at UTC midnight, the way rounds store their date. */
+export function limaCalendarDate(value: Date): Date {
+  return new Date(new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "America/Lima" }).format(value));
+}

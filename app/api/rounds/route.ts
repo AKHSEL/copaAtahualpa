@@ -1,3 +1,4 @@
+import { adminWrite } from "@/lib/adminWrite";
 import { prisma } from "@/lib/prisma";
 import { errorResponse, parseRound, readBody } from "@/lib/adminValidation";
 import { getActiveSeason } from "@/lib/season";
@@ -14,8 +15,11 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const data = parseRound(await readBody(request));
-    const season = await getActiveSeason();
-    return Response.json(await prisma.round.create({ data: { ...data, seasonId: season.id } }), { status: 201 });
+    const created = await adminWrite(async (tx) => {
+      const season = await getActiveSeason(tx);
+      return await tx.round.create({ data: { ...data, seasonId: season.id } });
+    });
+    return Response.json(created, { status: 201 });
   } catch (error) {
     return errorResponse(error);
   }

@@ -1,12 +1,11 @@
 import Image from "next/image";
 import { Footer } from "@/components/Footer";
 import { MatchCard } from "@/components/MatchCard";
-import { SimulationNote } from "@/components/SimulationNote";
 import { SiteHeader } from "@/components/SiteHeader";
 import { StandingsTable } from "@/components/StandingsTable";
 import { getMatches, getTeams } from "@/lib/api";
 import { formatMatchDate } from "@/lib/matchPresentation";
-import { getStandingsByCategory, hasPlayoffs } from "@/lib/standings";
+import { getStandingsByCategory } from "@/lib/standings";
 import { getActiveSeason } from "@/lib/season";
 import type { Match } from "@/types";
 
@@ -73,8 +72,8 @@ export default async function HomePage() {
               <a className="text-link" href="/standings">Ver clasificación completa <span aria-hidden="true">↗</span></a>
             </div>
             <div className="standings-stack">
-              <section aria-labelledby="home-master-title"><div className="category-heading"><div><span className="category-heading__bar" /><h3 id="home-master-title">Categoría Master</h3></div><span>{masterStandings.length} equipos</span></div><SimulationNote closed={hasPlayoffs(realMatches, "master")} /><StandingsTable categoryId="master" rows={masterStandings} /></section>
-              <section aria-labelledby="home-libre-title"><div className="category-heading"><div><span className="category-heading__bar category-heading__bar--libre" /><h3 id="home-libre-title">Categoría Libre</h3></div><span>{libreStandings.length} equipos</span></div><SimulationNote closed={hasPlayoffs(realMatches, "libre")} /><StandingsTable categoryId="libre" rows={libreStandings} /></section>
+              <section aria-labelledby="home-master-title"><div className="category-heading"><div><span className="category-heading__bar" /><h3 id="home-master-title">Categoría Master</h3></div><span>{masterStandings.length} equipos</span></div><StandingsTable categoryId="master" rows={masterStandings} /></section>
+              <section aria-labelledby="home-libre-title"><div className="category-heading"><div><span className="category-heading__bar category-heading__bar--libre" /><h3 id="home-libre-title">Categoría Libre</h3></div><span>{libreStandings.length} equipos</span></div><StandingsTable categoryId="libre" rows={libreStandings} /></section>
             </div>
           </div>
         </section>

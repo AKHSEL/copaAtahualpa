@@ -5,6 +5,7 @@
 1. Instala dependencias con `npm install`.
 2. Configura `DATABASE_URL` y `DIRECT_URL` en `.env.local`.
 3. Ejecuta `npm run dev` y abre `http://localhost:3000`.
+4. Ejecuta las pruebas con `npm test`.
 
 ## Administración
 

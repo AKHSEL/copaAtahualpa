@@ -7,7 +7,7 @@ function sameText(a: string, b: string): boolean {
   return difference === 0;
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const isAdminPage = request.nextUrl.pathname.startsWith("/admin");
   const isMutation = request.method !== "GET" && request.method !== "HEAD" && request.method !== "OPTIONS";
   if (!isAdminPage && !isMutation) return NextResponse.next();

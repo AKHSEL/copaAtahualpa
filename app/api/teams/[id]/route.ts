@@ -2,11 +2,11 @@ import { prisma } from "@/lib/prisma";
 import { AdminError, errorResponse, parseId, parseTeam, readBody } from "@/lib/adminValidation";
 import { getActiveSeason } from "@/lib/season";
 
-type Context = { params: { id: string } };
+type Context = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, { params }: Context) {
   try {
-    const id = parseId(params.id);
+    const id = parseId((await params).id);
     const current = await prisma.team.findUnique({ where: { id } });
     const season = await getActiveSeason();
     if (!current || current.seasonId !== season.id) throw new AdminError("Equipo no encontrado en la temporada activa.", 404);
@@ -26,7 +26,7 @@ export async function PATCH(request: Request, { params }: Context) {
 
 export async function DELETE(_request: Request, { params }: Context) {
   try {
-    const id = parseId(params.id);
+    const id = parseId((await params).id);
     const current = await prisma.team.findUnique({ where: { id } });
     const season = await getActiveSeason();
     if (!current || current.seasonId !== season.id) throw new AdminError("Equipo no encontrado en la temporada activa.", 404);

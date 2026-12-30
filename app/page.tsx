@@ -1,11 +1,12 @@
 import Image from "next/image";
 import { Footer } from "@/components/Footer";
 import { MatchCard } from "@/components/MatchCard";
+import { SimulationNote } from "@/components/SimulationNote";
 import { SiteHeader } from "@/components/SiteHeader";
 import { StandingsTable } from "@/components/StandingsTable";
 import { getMatches, getTeams } from "@/lib/api";
 import { formatMatchDate } from "@/lib/matchPresentation";
-import { getStandingsByCategory } from "@/lib/standings";
+import { getStandingsByCategory, hasPlayoffs } from "@/lib/standings";
 import { getActiveSeason } from "@/lib/season";
 import type { Match } from "@/types";
 
@@ -18,7 +19,6 @@ export default async function HomePage() {
   const libreStandings = getStandingsByCategory(realMatches, teams, "libre");
   const orderedMatches = [...realMatches].sort((a, b) => Date.parse(b.kickoffAt) - Date.parse(a.kickoffAt));
   const featured = orderedMatches.find((match) => match.status === "finished" && match.homeScore != null && match.awayScore != null);
-  const hasPlayoffs = realMatches.some((match) => match.phase && match.phase !== "REGULAR");
 
   return (
     <div className="site-page">
@@ -72,10 +72,9 @@ export default async function HomePage() {
               <div><p className="eyebrow">La carrera por la copa</p><h2 id="home-standings-title">Tabla de posiciones</h2><p>Dos categorías, una misma pasión.</p></div>
               <a className="text-link" href="/standings">Ver clasificación completa <span aria-hidden="true">↗</span></a>
             </div>
-            <p className="simulation-note"><span aria-hidden="true">ⓘ</span> {hasPlayoffs ? "La tabla de la fase regular usa solo resultados reales y ya no cambia con las eliminatorias." : "Se completan hasta 5 partidos por equipo con resultados simulados. La clasificación a cuartos usa solo partidos reales."}</p>
             <div className="standings-stack">
-              <section aria-labelledby="home-master-title"><div className="category-heading"><div><span className="category-heading__bar" /><h3 id="home-master-title">Categoría Master</h3></div><span>{masterStandings.length} equipos</span></div><StandingsTable categoryId="master" rows={masterStandings} /></section>
-              <section aria-labelledby="home-libre-title"><div className="category-heading"><div><span className="category-heading__bar category-heading__bar--libre" /><h3 id="home-libre-title">Categoría Libre</h3></div><span>{libreStandings.length} equipos</span></div><StandingsTable categoryId="libre" rows={libreStandings} /></section>
+              <section aria-labelledby="home-master-title"><div className="category-heading"><div><span className="category-heading__bar" /><h3 id="home-master-title">Categoría Master</h3></div><span>{masterStandings.length} equipos</span></div><SimulationNote closed={hasPlayoffs(realMatches, "master")} /><StandingsTable categoryId="master" rows={masterStandings} /></section>
+              <section aria-labelledby="home-libre-title"><div className="category-heading"><div><span className="category-heading__bar category-heading__bar--libre" /><h3 id="home-libre-title">Categoría Libre</h3></div><span>{libreStandings.length} equipos</span></div><SimulationNote closed={hasPlayoffs(realMatches, "libre")} /><StandingsTable categoryId="libre" rows={libreStandings} /></section>
             </div>
           </div>
         </section>

@@ -3,17 +3,17 @@ import { AdminError, errorResponse, parseId, parseMatch, readBody } from "@/lib/
 import { matchResponse } from "@/lib/matchResponse";
 import { getActiveSeason } from "@/lib/season";
 
-type Context = { params: { id: string } };
+type Context = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, { params }: Context) {
   try {
-    const id = parseId(params.id);
-    const current = await prisma.match.findUnique({ where: { id } });
+    const id = parseId((await params).id);
+    const current = await prisma.match.findUnique({ where: { id }, include: { teamA: true } });
     if (!current) throw new AdminError("Partido no encontrado.", 404);
     const season = await getActiveSeason();
     if (current.seasonId !== season.id) throw new AdminError("La temporada está cerrada.", 409);
     const laterPhase = current.phase === "REGULAR" ? "QUARTER_FINAL" : current.phase === "QUARTER_FINAL" ? "SEMI_FINAL" : current.phase === "SEMI_FINAL" ? "FINAL" : null;
-    if (laterPhase && await prisma.match.count({ where: { seasonId: season.id, phase: laterPhase } })) throw new AdminError("La siguiente fase ya inició; este resultado está cerrado.", 409);
+    if (laterPhase && await prisma.match.count({ where: { seasonId: season.id, teamA: { category: current.teamA.category }, phase: laterPhase } })) throw new AdminError("La siguiente fase ya inició; este resultado está cerrado.", 409);
     const changes = await readBody(request);
     const data = await parseMatch({
       teamAId: current.teamAId,
@@ -38,13 +38,12 @@ export async function PATCH(request: Request, { params }: Context) {
 
 export async function DELETE(_request: Request, { params }: Context) {
   try {
-    const id = parseId(params.id);
-    const current = await prisma.match.findUnique({ where: { id } });
+    const id = parseId((await params).id);
+    const current = await prisma.match.findUnique({ where: { id }, include: { teamA: true } });
     const season = await getActiveSeason();
     if (!current || current.seasonId !== season.id) throw new AdminError("Partido no encontrado en la temporada activa.", 404);
     if (current.phase !== "REGULAR") throw new AdminError("Los cruces eliminatorios no se eliminan individualmente.", 409);
-    const laterPhase = current.phase === "REGULAR" ? "QUARTER_FINAL" : current.phase === "QUARTER_FINAL" ? "SEMI_FINAL" : current.phase === "SEMI_FINAL" ? "FINAL" : null;
-    if (laterPhase && await prisma.match.count({ where: { seasonId: season.id, phase: laterPhase } })) throw new AdminError("La siguiente fase ya inició; no se puede eliminar este partido.", 409);
+    if (await prisma.match.count({ where: { seasonId: season.id, teamA: { category: current.teamA.category }, phase: "QUARTER_FINAL" } })) throw new AdminError("La siguiente fase ya inició; no se puede eliminar este partido.", 409);
     await prisma.match.delete({ where: { id } });
     return new Response(null, { status: 204 });
   } catch (error) {

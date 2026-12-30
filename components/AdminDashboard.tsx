@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 
@@ -182,7 +183,7 @@ export function AdminDashboard({ seasonName, teams, rounds, matches }: Props) {
         const phase = categoryMatches.some((match) => match.phase === "FINAL") ? null : categoryMatches.some((match) => match.phase === "SEMI_FINAL") ? "Final" : categoryMatches.some((match) => match.phase === "QUARTER_FINAL") ? "Semifinales" : "Cuartos de final";
         return <form className="admin-form" key={category} onSubmit={(event) => { event.preventDefault(); const date = new FormData(event.currentTarget).get("kickoffAt"); if (typeof date === "string") void mutate("POST", "/api/playoffs/advance", { category, kickoffAt: new Date(date).toISOString() }); }}><h3>{category === "MASTER" ? "Master" : "Libre"}</h3>{phase ? <><label>Fecha de {phase.toLowerCase()}<input type="datetime-local" name="kickoffAt" defaultValue={localDateTime()} required /></label><button className="admin-button" disabled={busy}>Generar {phase.toLowerCase()}</button></> : <p>Final generada. Registra el resultado para definir al campeón.</p>}</form>;
       })}</div>
-      <div className="admin-panel"><h2>Cerrar {seasonName}</h2><p>La tabla oficial, los cruces de cuartos a final y los campeones quedarán en el historial. La siguiente temporada comenzará sin equipos ni partidos. Deben estar terminadas ambas finales.</p><form className="admin-form" onSubmit={(event) => { event.preventDefault(); if (window.confirm(`¿Cerrar la temporada ${seasonName} e iniciar ${nextName}? Se conservará el historial.`)) void mutate("POST", "/api/seasons/rollover", { name: nextName }); }}><label>Nueva temporada<input value={nextName} onChange={(event) => setNextName(event.target.value)} maxLength={60} required /></label><button className="admin-button" disabled={busy}>Cerrar e iniciar nueva temporada</button></form><a className="text-link" href="/history">Ver historial →</a></div>
+      <div className="admin-panel"><h2>Cerrar {seasonName}</h2><p>La tabla oficial, los cruces de cuartos a final y los campeones quedarán en el historial. La siguiente temporada comenzará sin equipos ni partidos. Deben estar terminadas ambas finales.</p><form className="admin-form" onSubmit={(event) => { event.preventDefault(); if (window.confirm(`¿Cerrar la temporada ${seasonName} e iniciar ${nextName}? Se conservará el historial.`)) void mutate("POST", "/api/seasons/rollover", { name: nextName }); }}><label>Nueva temporada<input value={nextName} onChange={(event) => setNextName(event.target.value)} maxLength={60} required /></label><button className="admin-button" disabled={busy}>Cerrar e iniciar nueva temporada</button></form><Link className="text-link" href="/history">Ver historial →</Link></div>
     </section>}
   </div>;
 }

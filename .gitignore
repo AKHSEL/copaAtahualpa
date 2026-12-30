@@ -13,9 +13,6 @@ dist/
 .env.*
 .env.example
 
-# Lockfiles
-package-lock.json
-
 # TypeScript cache
 tsconfig.tsbuildinfo
 

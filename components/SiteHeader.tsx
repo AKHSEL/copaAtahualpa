@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { getActiveSeason } from "@/lib/season";
 
 type Page = "home" | "standings" | "today" | "previous" | "playoffs" | "history";
@@ -23,10 +24,10 @@ export async function SiteHeader({ active }: { active: Page }) {
         </div>
       </div>
       <div className="site-container site-header__main">
-        <a className="site-brand" href="/" aria-label="Copa Atahualpa, inicio">
+        <Link className="site-brand" href="/" aria-label="Copa Atahualpa, inicio">
           <span className="site-brand__logo"><Image src="/copa-atahualpa.jpg" alt="" width={56} height={56} priority /></span>
           <span className="site-brand__text"><strong>COPA</strong><strong>ATAHUALPA</strong></span>
-        </a>
+        </Link>
         <nav className="site-nav" aria-label="Navegación principal">
           {links.map((link) => (
             <a key={link.href} href={link.href} aria-current={active === link.page ? "page" : undefined}>

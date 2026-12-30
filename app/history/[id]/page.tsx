@@ -9,8 +9,8 @@ import type { CategoryId, Match, StandingsRow } from "@/types";
 
 export const dynamic = "force-dynamic";
 
-export default async function SeasonHistoryPage({ params }: { params: { id: string } }) {
-  const id = Number(params.id);
+export default async function SeasonHistoryPage({ params }: { params: Promise<{ id: string }> }) {
+  const id = Number((await params).id);
   if (!Number.isSafeInteger(id) || id <= 0) notFound();
   const season = await prisma.season.findFirst({ where: { id, active: false }, include: {
     standings: { orderBy: { position: "asc" } },

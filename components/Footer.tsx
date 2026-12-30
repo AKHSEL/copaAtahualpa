@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 export function Footer() {
   return (
@@ -9,7 +10,7 @@ export function Footer() {
           <p>El torneo se vive en cada encuentro.</p>
         </div>
         <nav aria-label="Navegación del pie de página">
-          <a href="/">Inicio</a>
+          <Link href="/">Inicio</Link>
           <a href="/standings">Posiciones</a>
           <a href="/matches/today">Partidos de hoy</a>
           <a href="/matches/previous">Resultados</a>

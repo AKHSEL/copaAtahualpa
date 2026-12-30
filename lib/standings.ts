@@ -121,21 +121,19 @@ export function calculateStandings(matches: Match[], teamNames: string[] = []) {
     );
 }
 
+export function hasPlayoffs(matches: Match[], category: CategoryId): boolean {
+  return matches.some((match) => match.categoryId === category && match.phase !== undefined && match.phase !== "REGULAR");
+}
+
 export function getStandingsByCategory(matches: Match[], teams: StandingTeam[], category: CategoryId): StandingsRow[] {
   const filtered = matches.filter((m) => m.categoryId === category && (!m.phase || m.phase === "REGULAR"));
   const teamNames = teams.filter((team) => team.categoryId === category).map((team) => team.name);
-  const simulated = matches.some((match) => match.phase && match.phase !== "REGULAR") ? [] : createSimulatedMatches(filtered, teamNames, category);
+  const simulated = hasPlayoffs(matches, category) ? [] : createSimulatedMatches(filtered, teamNames, category);
   return calculateStandings([...filtered, ...simulated], teamNames).map((row, index) => ({
     ...row,
     categoryId: category,
     position: index + 1,
   }));
-}
-
-export function getOfficialStandingsByCategory(matches: Match[], teams: StandingTeam[], category: CategoryId): StandingsRow[] {
-  const filtered = matches.filter((m) => m.categoryId === category && (!m.phase || m.phase === "REGULAR"));
-  const teamNames = teams.filter((team) => team.categoryId === category).map((team) => team.name);
-  return calculateStandings(filtered, teamNames).map((row, index) => ({ ...row, categoryId: category, position: index + 1 }));
 }
 
 export function createSimulatedMatches(matches: Match[], teamNames: string[], category: CategoryId): Match[] {

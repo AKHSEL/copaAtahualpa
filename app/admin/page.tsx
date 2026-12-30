@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { AdminDashboard } from "@/components/AdminDashboard";
 import { prisma } from "@/lib/prisma";
 import { getActiveSeason } from "@/lib/season";
@@ -14,7 +15,7 @@ export default async function AdminPage() {
   ]);
 
   return <main className="admin-page">
-    <header className="admin-header"><div className="site-container admin-header__inner"><div className="admin-header__brand"><Image src="/copa-atahualpa.jpg" alt="" width={48} height={48} /><div><strong>Copa Atahualpa</strong><span>Panel de administración</span></div></div><a href="/">Ver sitio ↗</a></div></header>
+    <header className="admin-header"><div className="site-container admin-header__inner"><div className="admin-header__brand"><Image src="/copa-atahualpa.jpg" alt="" width={48} height={48} /><div><strong>Copa Atahualpa</strong><span>Panel de administración</span></div></div><Link href="/">Ver sitio ↗</Link></div></header>
     <div className="site-container admin-page__content"><div className="admin-heading"><p className="eyebrow">Temporada {season.name}</p><h1>Gestiona la competencia</h1><p>Equipos, jornadas y partidos reales guardados en la base de datos.</p></div>
       <AdminDashboard
         key={season.id}

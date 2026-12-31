@@ -22,7 +22,8 @@ Si dos dispositivos editan el mismo partido, el segundo recibe un aviso y no sob
 1. Haz un respaldo de la base de datos.
 2. Aplica las migraciones con `npx prisma migrate deploy` antes de publicar el código nuevo.
 3. Configura `DATABASE_URL`, `DIRECT_URL` y `ADMIN_PASSWORD` en el hosting.
-4. Compila con `npm run build`, que también genera el cliente de Prisma.
+4. Fuera de Vercel, define `SITE_URL` (por ejemplo `https://midominio.pe`) para que los enlaces compartidos muestren su imagen.
+5. Compila con `npm run build`, que también genera el cliente de Prisma.
 
 ## Temporadas y eliminatorias
 

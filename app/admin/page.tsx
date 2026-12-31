@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getActiveSeason } from "@/lib/season";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Administración", robots: { index: false } };
 
 export default async function AdminPage() {
   const season = await getActiveSeason();

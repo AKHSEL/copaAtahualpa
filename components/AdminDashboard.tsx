@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
+import { formatMatchDate, formatMatchTime } from "@/lib/matchPresentation";
+import { MatchList } from "./MatchList";
 import { PlayoffPanel } from "./PlayoffPanel";
 
 export type AdminTeam = { id: number; name: string; category: "MASTER" | "LIBRE" };
@@ -141,7 +143,7 @@ function MatchItem({ match, teams, rounds, busy, onSave, onDelete }: { match: Ad
   const status = match.status === "PENDING" ? "Programado" : match.status === "LIVE" ? "En juego" : "Finalizado";
   const score = match.goalsA !== null && match.goalsB !== null ? ` ${match.goalsA}-${match.goalsB}` : "";
   return <details className="admin-item">
-    <summary><strong>{match.teamAName} vs {match.teamBName}</strong><span>{match.category === "MASTER" ? "Master" : "Libre"} · {phase} · {status}{score} · Editar</span></summary>
+    <summary><strong>{match.teamAName} vs {match.teamBName}</strong><span>{match.category === "MASTER" ? "Master" : "Libre"} · {phase} · {status}{score} · {formatMatchDate(match.kickoffAt)}, {formatMatchTime(match.kickoffAt)} · {match.roundName} · Editar</span></summary>
     {outdated && dirty && <div className="admin-conflict" role="alert"><p>Otro dispositivo cambió este partido. Ahora está: {status}{score}. Lo que escribiste aún no se guardó.</p><button type="button" onClick={() => setDirty(false)}>Descartar lo mío y cargar la versión actual</button></div>}
     <div onChange={() => setDirty(true)}><MatchEditor key={base.version} initial={base} teams={teams} rounds={rounds} busy={busy} onSave={save} /></div>
     {match.phase === "REGULAR" && <button className="admin-delete" disabled={busy} onClick={onDelete}>Eliminar partido</button>}
@@ -213,7 +215,7 @@ export function AdminDashboard({ seasonName, teams, rounds, matches }: Props) {
 
     {tab === "matches" && <section className="admin-grid" aria-label="Gestión de partidos">
       <div className="admin-panel"><h2>Nuevo partido</h2><p>Elige equipos, jornada, fecha y estado.</p><MatchEditor teams={teams} rounds={rounds} busy={busy} onSave={(body) => mutate("POST", "/api/matches", body)} /></div>
-      <div className="admin-panel"><h2>Partidos ({matches.length})</h2><p>Edita el encuentro y su marcador. En la fase regular cada par de equipos juega una sola vez.</p><div className="admin-list">{matches.map((match) => <MatchItem key={match.id} match={match} teams={teams} rounds={rounds} busy={busy} onSave={(body) => mutate("PATCH", `/api/matches/${match.id}`, body)} onDelete={() => remove(`/api/matches/${match.id}`, `el partido ${match.teamAName} vs ${match.teamBName}`)} />)}</div></div>
+      <div className="admin-panel"><h2>Partidos ({matches.length})</h2><p>Edita el encuentro y su marcador. En la fase regular cada par de equipos juega una sola vez.</p><MatchList matches={matches}>{(match) => <MatchItem match={match} teams={teams} rounds={rounds} busy={busy} onSave={(body) => mutate("PATCH", `/api/matches/${match.id}`, body)} onDelete={() => remove(`/api/matches/${match.id}`, `el partido ${match.teamAName} vs ${match.teamBName}`)} />}</MatchList></div>
     </section>}
 
     {tab === "season" && <section className="admin-grid" aria-label="Gestión de temporada">

@@ -1,9 +1,11 @@
 import { Footer } from "@/components/Footer";
 import { PageIntro } from "@/components/PageIntro";
 import { SiteHeader } from "@/components/SiteHeader";
+import { pageMetadata } from "@/lib/siteMetadata";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
+export const metadata = pageMetadata("Historial", "Campeones y tablas finales de temporadas anteriores.");
 
 export default async function HistoryPage() {
   const seasons = await prisma.season.findMany({ where: { active: false }, include: { champions: { include: { team: true } } }, orderBy: { closedAt: "desc" } });

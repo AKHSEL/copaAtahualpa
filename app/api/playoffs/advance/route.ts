@@ -1,5 +1,5 @@
 import { MatchPhase } from "@prisma/client";
-import { AdminError, errorResponse, parseCategory, readBody } from "@/lib/adminValidation";
+import { AdminError, date, errorResponse, parseCategory, readBody } from "@/lib/adminValidation";
 import { adminWrite } from "@/lib/adminWrite";
 import { limaCalendarDate } from "@/lib/matchPresentation";
 import { planNextPhase } from "@/lib/nextPhase";
@@ -24,9 +24,7 @@ export async function POST(request: Request) {
   try {
     const body = await readBody(request);
     const category = parseCategory(body.category);
-    if (typeof body.kickoffAt !== "string") throw new AdminError("Indica la fecha de los partidos.");
-    const kickoffAt = new Date(body.kickoffAt);
-    if (Number.isNaN(kickoffAt.getTime())) throw new AdminError("La fecha no es válida.");
+    const kickoffAt = date(body.kickoffAt, "La fecha de los partidos");
     if (!Array.isArray(body.pairs)) throw new AdminError("Revisa los cruces antes de confirmarlos.");
 
     const result = await adminWrite(async (tx) => {

@@ -1,13 +1,17 @@
 import { Footer } from "@/components/Footer";
+import { LiveRefresh } from "@/components/LiveRefresh";
 import { PageIntro } from "@/components/PageIntro";
 import { SiteHeader } from "@/components/SiteHeader";
+import { pageMetadata } from "@/lib/siteMetadata";
 import { StandingsTable } from "@/components/StandingsTable";
 import { getMatches, getTeams } from "@/lib/api";
+import { hasActionToday } from "@/lib/schedule";
 import { getStandingsByCategory } from "@/lib/standings";
 import { getActiveSeason } from "@/lib/season";
 import type { Match } from "@/types";
 
 export const dynamic = "force-dynamic";
+export const metadata = pageMetadata("Tabla de posiciones", "Puntos, goles y posiciones de cada equipo en Master y Libre.");
 
 export default async function StandingsPage() {
   const [matches, teams, season] = await Promise.all([getMatches(), getTeams(), getActiveSeason()]);
@@ -16,6 +20,7 @@ export default async function StandingsPage() {
 
   return (
     <div className="site-page">
+      <LiveRefresh active={hasActionToday(matches as Match[])} />
       <SiteHeader active="standings" />
       <main>
         <PageIntro eyebrow={`Competencia · Temporada ${season.name}`} title="Tabla de posiciones" description="Sigue el rendimiento de cada equipo en las categorías Master y Libre." aside={<div className="intro-counter"><strong>{teams.length.toString().padStart(2, "0")}</strong><span>equipos en competencia</span></div>} />

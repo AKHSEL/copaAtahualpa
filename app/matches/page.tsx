@@ -1,13 +1,16 @@
 import { Footer } from "@/components/Footer";
+import { LiveRefresh } from "@/components/LiveRefresh";
 import { MatchCard } from "@/components/MatchCard";
 import { PageIntro } from "@/components/PageIntro";
 import { SiteHeader } from "@/components/SiteHeader";
+import { pageMetadata } from "@/lib/siteMetadata";
 import { getMatches } from "@/lib/api";
 import { formatLongDay } from "@/lib/matchPresentation";
-import { groupByDay, parseCategoryFilter, splitSchedule } from "@/lib/schedule";
+import { groupByDay, hasActionToday, parseCategoryFilter, splitSchedule } from "@/lib/schedule";
 import type { Match } from "@/types";
 
 export const dynamic = "force-dynamic";
+export const metadata = pageMetadata("Próximos partidos", "Fechas y horarios de los próximos partidos de Master y Libre.");
 
 const filters = [
   { id: null, label: "Todas", href: "/matches" },
@@ -30,6 +33,7 @@ export default async function UpcomingMatchesPage({ searchParams }: { searchPara
 
   return (
     <div className="site-page">
+      <LiveRefresh active={hasActionToday(matches)} />
       <SiteHeader active="upcoming" />
       <main>
         <PageIntro eyebrow="Fixture · Copa Atahualpa" title="Próximos partidos" description="Los encuentros que vienen en Master y Libre, ordenados por fecha." />

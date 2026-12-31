@@ -1,5 +1,5 @@
 import type { CategoryId, Match } from "@/types";
-import { limaDay } from "./matchPresentation";
+import { isMatchToday, limaDay } from "./matchPresentation";
 
 export type Schedule = {
   live: Match[];
@@ -24,6 +24,12 @@ export function splitSchedule(matches: Match[], now = new Date()): Schedule {
     overdue: scheduled.filter((match) => !isUpcoming(match)),
     results: sorted.filter((match) => match.status === "finished").reverse(),
   };
+}
+
+/** True while a match is being played or is still to be played today. */
+export function hasActionToday(matches: Match[], now = new Date()): boolean {
+  const { live, upcoming } = splitSchedule(matches, now);
+  return live.length > 0 || (upcoming.length > 0 && isMatchToday(upcoming[0], now));
 }
 
 /** Groups already sorted matches by Lima calendar day, keeping their order. */

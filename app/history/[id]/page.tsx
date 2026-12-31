@@ -3,15 +3,23 @@ import { Footer } from "@/components/Footer";
 import { PageIntro } from "@/components/PageIntro";
 import { PlayoffBracket } from "@/components/PlayoffBracket";
 import { SiteHeader } from "@/components/SiteHeader";
+import { parseDbId } from "@/lib/ids";
+import { pageMetadata } from "@/lib/siteMetadata";
 import { StandingsTable } from "@/components/StandingsTable";
 import { prisma } from "@/lib/prisma";
 import type { CategoryId, Match, StandingsRow } from "@/types";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const id = parseDbId((await params).id);
+  const season = id === null ? null : await prisma.season.findFirst({ where: { id, active: false }, select: { name: true } });
+  return season ? pageMetadata(`Temporada ${season.name}`, `Campeones, tabla final y eliminatorias de la temporada ${season.name}.`) : {};
+}
+
 export default async function SeasonHistoryPage({ params }: { params: Promise<{ id: string }> }) {
-  const id = Number((await params).id);
-  if (!Number.isSafeInteger(id) || id <= 0) notFound();
+  const id = parseDbId((await params).id);
+  if (id === null) notFound();
   const season = await prisma.season.findFirst({ where: { id, active: false }, include: {
     standings: { orderBy: { position: "asc" } },
     champions: { include: { team: true } },

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { clearFailures, clientAddress, isBlocked, recordFailure } from "./lib/loginLimit";
 import { isSameOrigin } from "./lib/origin";
 
 function sameText(a: string, b: string): boolean {
@@ -20,14 +21,24 @@ export function proxy(request: NextRequest) {
     return NextResponse.json({ error: "Origen no permitido. Abre el panel desde la dirección oficial del sitio." }, { status: 403 });
   }
 
+  const client = clientAddress(request.headers);
+  if (isBlocked(client)) {
+    return NextResponse.json({ error: "Demasiados intentos fallidos. Espera 15 minutos e inténtalo de nuevo." }, { status: 429, headers: { "Retry-After": "900" } });
+  }
+
   const authorization = request.headers.get("authorization");
   let credentials = "";
   try {
-    if (authorization?.startsWith("Basic ")) credentials = atob(authorization.slice(6));
+    if (authorization?.startsWith("Basic ")) credentials = new TextDecoder().decode(Uint8Array.from(atob(authorization.slice(6)), (char) => char.charCodeAt(0)));
   } catch {
     // A malformed authorization header is treated as unauthenticated.
   }
-  if (sameText(credentials, `admin:${password}`)) return NextResponse.next();
+  if (sameText(credentials, `admin:${password}`)) {
+    clearFailures(client);
+    return NextResponse.next();
+  }
+  // Browsers ask once without credentials before showing the login box.
+  if (authorization) recordFailure(client);
 
   return new NextResponse("Autenticación requerida", {
     status: 401,

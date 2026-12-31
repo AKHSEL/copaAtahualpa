@@ -1,5 +1,6 @@
 import { Category, MatchPhase, MatchStatus, Prisma } from "@prisma/client";
 import type { Db } from "./adminWrite";
+import { parseDbId } from "./ids";
 import { getActiveSeason } from "./season";
 
 export class AdminError extends Error {
@@ -19,8 +20,8 @@ export async function readBody(request: Request): Promise<Record<string, unknown
 }
 
 export function parseId(value: string): number {
-  const id = Number(value);
-  if (!Number.isSafeInteger(id) || id <= 0) throw new AdminError("Identificador inválido.");
+  const id = parseDbId(value);
+  if (id === null) throw new AdminError("Identificador inválido.");
   return id;
 }
 
@@ -31,16 +32,16 @@ function text(value: unknown, label: string, max: number): string {
   return clean;
 }
 
-function date(value: unknown, label: string): Date {
+export function date(value: unknown, label: string): Date {
   if (typeof value !== "string") throw new AdminError(`${label} es obligatoria.`);
   const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) throw new AdminError(`${label} no es válida.`);
+  if (Number.isNaN(parsed.getTime()) || parsed.getUTCFullYear() < 2000 || parsed.getUTCFullYear() > 2100) throw new AdminError(`${label} no es válida.`);
   return parsed;
 }
 
 function integer(value: unknown, label: string): number {
-  const parsed = typeof value === "number" ? value : Number(value);
-  if (!Number.isSafeInteger(parsed) || parsed <= 0) throw new AdminError(`${label} no es válido.`);
+  const parsed = parseDbId(value);
+  if (parsed === null) throw new AdminError(`${label} no es válido.`);
   return parsed;
 }
 

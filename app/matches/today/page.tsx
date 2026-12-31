@@ -1,13 +1,16 @@
 import { Footer } from "@/components/Footer";
+import { LiveRefresh } from "@/components/LiveRefresh";
 import { MatchCard } from "@/components/MatchCard";
 import { PageIntro } from "@/components/PageIntro";
 import { SiteHeader } from "@/components/SiteHeader";
+import { pageMetadata } from "@/lib/siteMetadata";
 import { getMatches } from "@/lib/api";
 import { formatLongDay, isMatchToday } from "@/lib/matchPresentation";
-import { splitSchedule } from "@/lib/schedule";
+import { hasActionToday, splitSchedule } from "@/lib/schedule";
 import type { Match } from "@/types";
 
 export const dynamic = "force-dynamic";
+export const metadata = pageMetadata("Partidos de hoy", "Horarios y marcadores de los partidos de hoy.");
 
 export default async function TodayMatchesPage() {
   const allMatches = (await getMatches()) as Match[];
@@ -20,6 +23,7 @@ export default async function TodayMatchesPage() {
 
   return (
     <div className="site-page">
+      <LiveRefresh active={hasActionToday(allMatches)} />
       <SiteHeader active="today" />
       <main>
         <PageIntro eyebrow="Fixture · Copa Atahualpa" title="Partidos de hoy" description="Horarios, marcadores y estado de los encuentros programados para esta fecha." aside={<div className="intro-counter"><strong>{matches.length.toString().padStart(2, "0")}</strong><span>partidos hoy</span></div>} />

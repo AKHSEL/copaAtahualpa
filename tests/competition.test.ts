@@ -6,6 +6,10 @@ import { firstPairs, firstPhase, missingPairs } from "../lib/playoffs";
 import { isSameOrigin } from "../lib/origin";
 import { limaCalendarDate } from "../lib/matchPresentation";
 import { groupByDay, splitSchedule } from "../lib/schedule";
+import { filterMatches, workOrder } from "../lib/adminMatches";
+import { parseDbId } from "../lib/ids";
+import { clearFailures, clientAddress, isBlocked, recordFailure } from "../lib/loginLimit";
+import type { AdminMatch } from "../components/AdminDashboard";
 import type { CategoryId, Match } from "../types";
 
 function game(home: string, away: string, homeScore: number, awayScore: number, extra: Partial<Match> = {}): Match {
@@ -98,4 +102,30 @@ test("schedule separates live, upcoming, overdue and finished in Lima time", () 
   assert.deepEqual(ids(split.overdue), ["nodate", "past"]);
   assert.deepEqual(ids(split.results), ["recent", "old"]);
   assert.deepEqual(groupByDay(split.upcoming).map((group) => group.day), ["2027-01-09", "2027-01-16"]);
+});
+
+test("ids outside the database range are rejected", () => {
+  assert.deepEqual(["1", 7, "2147483647"].map(parseDbId), [1, 7, 2147483647]);
+  assert.deepEqual(["0", "-1", "1e3", " 1", "2147483648", "99999999999", 1.5, true, null].map(parseDbId), Array(9).fill(null));
+});
+
+test("ten failed logins block one address for fifteen minutes", () => {
+  for (let i = 0; i < 9; i++) recordFailure("a", 0);
+  assert.equal(isBlocked("a", 1), false);
+  recordFailure("a", 0);
+  assert.equal(isBlocked("a", 1), true);
+  assert.equal(isBlocked("b", 1), false);
+  assert.equal(isBlocked("a", 15 * 60_000), false);
+  recordFailure("c", 0);
+  clearFailures("c");
+  assert.equal(isBlocked("c", 1), false);
+  assert.equal(clientAddress(new Headers({ "x-forwarded-for": "1.1.1.1, 9.9.9.9" })), "9.9.9.9");
+});
+
+test("admin list puts live first and searches without accents", () => {
+  const item = (id: number, status: AdminMatch["status"], day: number, teamAName = "A"): AdminMatch => ({ id, status, teamAName, teamBName: "B", teamAId: 1, teamBId: 2, category: "MASTER", roundId: 1, roundName: "Fecha 1", kickoffAt: `2027-01-${day}T20:00:00Z`, goalsA: null, goalsB: null, phase: "REGULAR", penaltyA: null, penaltyB: null, version: 0 });
+  const matches = [item(1, "FINISHED", 10), item(2, "PENDING", 20), item(3, "FINISHED", 11), item(4, "LIVE", 15), item(5, "PENDING", 18, "Talleres del Rímac")];
+  assert.deepEqual(workOrder(matches), [4, 5, 2, 3, 1]);
+  assert.deepEqual(filterMatches(matches, { text: "rimac fecha", category: "", status: "" }).map((match) => match.id), [5]);
+  assert.deepEqual(filterMatches(matches, { text: "", category: "LIBRE", status: "" }), []);
 });

@@ -2,10 +2,12 @@ import { Footer } from "@/components/Footer";
 import { MatchCard } from "@/components/MatchCard";
 import { PageIntro } from "@/components/PageIntro";
 import { SiteHeader } from "@/components/SiteHeader";
+import { pageMetadata } from "@/lib/siteMetadata";
 import { getMatches } from "@/lib/api";
 import type { CategoryId, Match } from "@/types";
 
 export const dynamic = "force-dynamic";
+export const metadata = pageMetadata("Resultados", "Marcadores de los partidos finalizados de Master y Libre.");
 
 export default async function PreviousMatchesPage() {
   const matches = ((await getMatches()) as Match[])

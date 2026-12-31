@@ -1,12 +1,13 @@
 import Image from "next/image";
 import { Footer } from "@/components/Footer";
+import { LiveRefresh } from "@/components/LiveRefresh";
 import { MatchCard } from "@/components/MatchCard";
 import { SiteHeader } from "@/components/SiteHeader";
 import { StandingsTable } from "@/components/StandingsTable";
 import { getMatches, getTeams } from "@/lib/api";
 import { formatMatchDate, formatMatchTime } from "@/lib/matchPresentation";
 import { getStandingsByCategory } from "@/lib/standings";
-import { splitSchedule } from "@/lib/schedule";
+import { hasActionToday, splitSchedule } from "@/lib/schedule";
 import { getActiveSeason } from "@/lib/season";
 import type { Match } from "@/types";
 
@@ -29,6 +30,7 @@ export default async function HomePage() {
 
   return (
     <div className="site-page">
+      <LiveRefresh active={hasActionToday(realMatches)} />
       <SiteHeader active="home" />
       <main>
         <section className="home-hero">
